@@ -31,7 +31,7 @@ def make_data(n: int = 3000, seed: int = 11) -> pd.DataFrame:
 
 
 def train(n_estimators: int = 150, max_depth: int = 8) -> float:
-    mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "file:./mlruns"))
+    mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
     mlflow.set_experiment("sla-breach")
 
     df = make_data()

@@ -43,7 +43,7 @@ Locally, if you want later:
 cd 06-llmops-mlops
 pip install -r requirements.txt
 pytest -v
-python -m mlops.train            # then: mlflow ui  → http://localhost:5000
+python -m mlops.train            # then: mlflow ui --backend-store-uri sqlite:///mlflow.db  → http://localhost:5000
 ```
 
 ## Interview questions

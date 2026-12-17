@@ -11,6 +11,8 @@ RUN python -m pytest -q
 
 FROM python:3.12-slim AS runtime
 WORKDIR /srv
+# Patch OS packages: the base image can lag behind security fixes (Trivy caught this).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home appuser          # never run as root
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

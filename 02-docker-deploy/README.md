@@ -18,6 +18,7 @@ and actually starts up before it is published.
 ## Good practices shown
 - **Multi-stage Dockerfile**: test tools are not in the final image (smaller, safer).
 - **Non-root user** inside the container.
+- **OS packages patched at build time** (`apt-get upgrade`). The very first pipeline run failed because Trivy found fixable HIGH OpenSSL CVEs in the base image: the gate did its job, and the fix was one line.
 - **HEALTHCHECK** so Docker/Kubernetes can tell if the app is alive.
 - **Image tagged with the commit SHA** so every deployment is traceable and easy to roll back.
 - **`GITHUB_TOKEN`** for registry login – no long-lived passwords stored.
