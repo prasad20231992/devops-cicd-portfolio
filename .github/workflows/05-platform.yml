@@ -1,0 +1,88 @@
+# PROJECT 5 - Platform CI: validate Terraform + Kubernetes, build image,
+# and (only when AWS deploys are switched on) push to ECR and bump the
+# GitOps image tag so Argo CD deploys it to EKS.
+
+name: 05 - Platform (Terraform + K8s + GitOps)
+
+on:
+  push:
+    branches: [main]
+    paths: ["05-platform-gitops/**", "02-docker-deploy/**", ".github/workflows/05-platform.yml"]
+  pull_request:
+    paths: ["05-platform-gitops/**"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write     # to commit the new image tag
+  id-token: write     # to get an OIDC token for AWS (no stored keys)
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 05-platform-gitops/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Format check
+        run: terraform fmt -check -recursive
+      - name: Init (no backend, no AWS needed)
+        run: terraform init -backend=false
+      - name: Validate
+        run: terraform validate
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kubeconform
+        run: |
+          curl -sL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+          sudo mv kubeconform /usr/local/bin/
+      - name: Render with kustomize and validate against the Kubernetes schema
+        run: |
+          kubectl kustomize 05-platform-gitops/k8s/overlays/dev > rendered.yaml
+          cat rendered.yaml
+          kubeconform -strict -summary rendered.yaml
+
+  build-and-deploy:
+    needs: [terraform, kubernetes]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t sla-api:${{ github.sha }} 02-docker-deploy
+
+      - name: Scan image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: sla-api:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      # ---- everything below needs AWS; off until you set AWS_DEPLOY_ENABLED=true ----
+      - name: Configure AWS credentials (OIDC)
+        if: vars.AWS_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Push to ECR
+        if: vars.AWS_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${{ vars.ECR_REPOSITORY }}"
+          docker tag sla-api:${{ github.sha }} "${{ vars.ECR_REPOSITORY }}:${{ github.sha }}"
+          docker push "${{ vars.ECR_REPOSITORY }}:${{ github.sha }}"
+
+      - name: Bump image tag in the GitOps overlay (Argo CD deploys it)
+        if: vars.AWS_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          cd 05-platform-gitops/k8s/overlays/dev
+          sed -i "s|newName:.*|newName: ${{ vars.ECR_REPOSITORY }}|; s|newTag:.*|newTag: ${{ github.sha }}|" kustomization.yaml
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git commit -am "deploy sla-api ${{ github.sha }} [skip ci]"
+          git push

@@ -1,0 +1,43 @@
+# The same pipeline as .github/workflows/05-platform.yml, in GitLab CI syntax.
+# (Reference only: GitLab reads .gitlab-ci.yml from the repo root.)
+stages: [validate, build, deploy]
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE/sla-api:$CI_COMMIT_SHORT_SHA
+
+terraform-validate:
+  stage: validate
+  image: hashicorp/terraform:1.9
+  script:
+    - cd 05-platform-gitops/terraform
+    - terraform fmt -check -recursive
+    - terraform init -backend=false
+    - terraform validate
+
+k8s-validate:
+  stage: validate
+  image: alpine:3.20
+  script:
+    - apk add --no-cache kustomize curl tar
+    - curl -sL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+    - kustomize build 05-platform-gitops/k8s/overlays/dev | ./kubeconform -strict -ignore-missing-schemas -summary
+
+build-image:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker build -t $IMAGE 02-docker-deploy
+    - docker push $IMAGE
+
+update-gitops-tag:
+  stage: deploy
+  image: alpine/git
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - cd 05-platform-gitops/k8s/overlays/dev
+    - sed -i "s|newTag:.*|newTag: $CI_COMMIT_SHORT_SHA|" kustomization.yaml
+    - git commit -am "deploy sla-api $CI_COMMIT_SHORT_SHA [skip ci]"
+    - git push "https://oauth2:${GITOPS_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" HEAD:$CI_DEFAULT_BRANCH

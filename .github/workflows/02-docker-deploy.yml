@@ -1,0 +1,62 @@
+# PROJECT 2 - Build, scan, smoke-test and publish a Docker image
+# Flow:  build -> security scan (Trivy) -> run container + hit /health -> push to GHCR
+# The push happens ONLY on the main branch, so pull requests are tested but never published.
+
+name: 02 - Docker build, scan & publish
+
+on:
+  push:
+    branches: [main]
+    paths: ["02-docker-deploy/**", ".github/workflows/02-docker-deploy.yml"]
+  pull_request:
+    paths: ["02-docker-deploy/**"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: write          # needed to push to GitHub Container Registry
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/sla-api
+
+jobs:
+  build-test-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image (tests run inside the Dockerfile)
+        run: docker build -t sla-api:ci 02-docker-deploy
+
+      - name: Security scan with Trivy (fail on HIGH/CRITICAL that have a fix)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: sla-api:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Smoke test - start the container and call /health
+        run: |
+          docker run -d --name sla -p 8000:8000 sla-api:ci
+          for i in $(seq 1 15); do
+            if curl -fs http://localhost:8000/health; then echo; echo "healthy"; exit 0; fi
+            sleep 2
+          done
+          docker logs sla; exit 1
+
+      - name: Log in to GHCR
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}     # built-in token, no secret to create
+
+      - name: Tag and push (commit SHA + latest)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          docker tag sla-api:ci $IMAGE:${{ github.sha }}
+          docker tag sla-api:ci $IMAGE:latest
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest

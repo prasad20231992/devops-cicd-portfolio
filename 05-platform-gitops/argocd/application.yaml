@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sla-api-dev
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/prasad20231992/devops-cicd-portfolio.git
+    targetRevision: main
+    path: 05-platform-gitops/k8s/overlays/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sla-api
+  syncPolicy:
+    automated:
+      prune: true      # delete resources removed from git
+      selfHeal: true   # undo manual kubectl changes (drift)
+    syncOptions:
+      - CreateNamespace=true

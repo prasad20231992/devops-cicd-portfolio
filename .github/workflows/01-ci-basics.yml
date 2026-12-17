@@ -1,0 +1,41 @@
+# PROJECT 1 - Continuous Integration basics
+# What it does: every push / pull request that touches 01-ci-basics
+# installs Python, lints the code, and runs the tests on 3 Python versions.
+# If any step fails, the PR shows a red X and should not be merged.
+
+name: 01 - CI basics (lint + test)
+
+on:
+  push:
+    paths: ["01-ci-basics/**", ".github/workflows/01-ci-basics.yml"]
+  pull_request:
+    paths: ["01-ci-basics/**"]
+  workflow_dispatch: {}          # lets you click "Run workflow" by hand
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]   # same tests, 3 versions in parallel
+    defaults:
+      run:
+        working-directory: 01-ci-basics
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Run tests
+        run: pytest -v

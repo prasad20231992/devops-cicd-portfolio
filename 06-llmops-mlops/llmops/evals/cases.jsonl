@@ -1,0 +1,6 @@
+{"text": "Whole website down since nameserver change, DNS_PROBE_FINISHED_NXDOMAIN.", "priority": "P1", "team": "L2_hosting"}
+{"text": "Emails to Gmail land in spam, everything else works.", "priority": "P2", "team": "L2_email"}
+{"text": "How do I add another user to my control panel?", "priority": "P3", "team": "L1_general"}
+{"text": "Charged twice for renewal this month, please refund one.", "priority": "P3", "team": "billing"}
+{"text": "Password changed without me and a login alert from another country.", "priority": "P1", "team": "security"}
+{"text": "Site loads slowly in the evenings, around 6-8 seconds.", "priority": "P2", "team": "L2_hosting"}

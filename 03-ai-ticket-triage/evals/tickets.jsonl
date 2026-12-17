@@ -1,0 +1,8 @@
+{"text": "Our whole website is down, browser says DNS_PROBE_FINISHED_NXDOMAIN since we changed nameservers this morning.", "priority": "P1", "team": "L2_hosting"}
+{"text": "Emails sent to Gmail land in spam. Everything else works.", "priority": "P2", "team": "L2_email"}
+{"text": "How do I add a second user to my control panel?", "priority": "P3", "team": "L1_general"}
+{"text": "I was charged twice for my renewal this month, please refund one.", "priority": "P3", "team": "billing"}
+{"text": "Someone changed my account password and I got a login alert from another country.", "priority": "P1", "team": "security"}
+{"text": "SSL certificate expired yesterday, visitors see a warning but can click through.", "priority": "P2", "team": "L2_hosting"}
+{"text": "Mailbox can't receive any email at all since last night, bounces say 'mailbox unavailable'.", "priority": "P1", "team": "L2_email"}
+{"text": "Website loads slowly in the evenings, around 6-8 seconds.", "priority": "P2", "team": "L2_hosting"}

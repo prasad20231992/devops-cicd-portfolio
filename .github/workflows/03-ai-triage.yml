@@ -1,0 +1,48 @@
+# PROJECT 3 - CI for an AI (LLM) feature
+# Job 1 (always, free): offline unit tests with a fake Claude client.
+# Job 2 (only if the ANTHROPIC_API_KEY secret exists): run the real eval set
+#        against Claude and fail the PR if accuracy drops below 75%.
+# This is the "LLMOps" idea: treat prompts like code and gate them with tests.
+
+name: 03 - AI ticket triage (tests + eval gate)
+
+on:
+  push:
+    paths: ["03-ai-ticket-triage/**", ".github/workflows/03-ai-triage.yml"]
+  pull_request:
+    paths: ["03-ai-ticket-triage/**"]
+  workflow_dispatch: {}
+
+defaults:
+  run:
+    working-directory: 03-ai-ticket-triage
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: pytest -v
+
+  eval:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Skip when no API key is configured
+        if: env.ANTHROPIC_API_KEY == ''
+        run: echo "::notice::ANTHROPIC_API_KEY secret not set - eval skipped"
+      - uses: actions/checkout@v4
+        if: env.ANTHROPIC_API_KEY != ''
+      - uses: actions/setup-python@v5
+        if: env.ANTHROPIC_API_KEY != ''
+        with: { python-version: "3.12", cache: pip }
+      - if: env.ANTHROPIC_API_KEY != ''
+        run: pip install -r requirements.txt
+      - name: Run eval (fails below 75% accuracy)
+        if: env.ANTHROPIC_API_KEY != ''
+        run: python -m evals.run_eval

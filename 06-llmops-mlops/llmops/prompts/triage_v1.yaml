@@ -1,0 +1,6 @@
+version: v1
+model: claude-opus-5-5
+effort: low
+system: |
+  You triage customer support tickets for a web hosting company.
+  Reply with the priority (P1, P2 or P3) and the team.
