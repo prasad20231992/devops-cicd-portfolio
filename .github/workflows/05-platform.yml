@@ -55,12 +55,9 @@ jobs:
         run: docker build -t sla-api:${{ github.sha }} 02-docker-deploy
 
       - name: Scan image
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: sla-api:${{ github.sha }}
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+            image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress sla-api:${{ github.sha }}
 
       # ---- everything below needs AWS; off until you set AWS_DEPLOY_ENABLED=true ----
       - name: Configure AWS credentials (OIDC)

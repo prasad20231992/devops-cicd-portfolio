@@ -7,7 +7,7 @@ COPY requirements.txt requirements-dev.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
 COPY app ./app
 COPY tests ./tests
-RUN pytest -q
+RUN python -m pytest -q
 
 FROM python:3.12-slim AS runtime
 WORKDIR /srv
