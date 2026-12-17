@@ -48,10 +48,13 @@ def train(n_estimators: int = 150, max_depth: int = 8) -> float:
 
         passed = acc >= MIN_ACCURACY
         mlflow.set_tag("quality_gate", "passed" if passed else "failed")
-        if passed:
-            mlflow.sklearn.log_model(model, name="model", registered_model_name=MODEL_NAME,
-                                     input_example=X_te.head(2))
         print(f"accuracy={acc:.3f} f1={f1:.3f} gate={'PASS' if passed else 'FAIL'} (min {MIN_ACCURACY})")
+        if passed:
+            # MLflow saves sklearn models in the safe "skops" format, which only loads
+            # types you list as trusted. We trained this model ourselves, so the tree type is safe.
+            mlflow.sklearn.log_model(model, name="model", registered_model_name=MODEL_NAME,
+                                     input_example=X_te.head(2),
+                                     skops_trusted_types=["sklearn.tree._tree.Tree"])
     return acc
 
 
