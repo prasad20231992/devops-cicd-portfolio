@@ -11,8 +11,6 @@ Six hands-on projects covering CI/CD, containers, AWS (Bedrock, SageMaker, EKS, 
 | 05 | [Platform: Terraform + EKS + Argo CD](05-platform-gitops/) | IaC, Kubernetes, OIDC to AWS, GitOps, plus a GitLab CI version | `05-platform.yml` |
 | 06 | [LLMOps & MLOps](06-llmops-mlops/) | MLflow + quality gate, drift, prompt versioning, A/B evals, guardrails, cost telemetry | `06-llmops-mlops.yml` |
 
-**Start here:** [docs/PWC-GAP-MAP.md](docs/PWC-GAP-MAP.md) (what each project covers) and [docs/HOW-TO-EXPLAIN.md](docs/HOW-TO-EXPLAIN.md) (how to talk about it in interviews).
-
 Domain: support operations (SLA checks, ticket triage), the kind of tooling a technical support or service delivery team runs.
 
 ## How GitHub Actions works (30-second version)
